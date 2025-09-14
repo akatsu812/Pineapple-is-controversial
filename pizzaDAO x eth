@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pineapple on Pizza toast</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root { color-scheme: light; }
+        body {
+            font-family: 'Inter', system-ui, -apple-system, Segoe UI, Roboto, 'Helvetica Neue', Arial, "Noto Sans JP", sans-serif;
+            background:
+                radial-gradient(1200px 600px at 50% -10%, rgba(200, 220, 255, .35), transparent),
+                linear-gradient(180deg, #f0f4ff, #e9eff9);
+            min-height: 100vh;
+        }
+        .app-container { max-width: 960px; }
+        .section-box {
+            background-color: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            padding: 2.0rem;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 0 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        .btn { padding: 0.9rem 1.6rem; font-weight: 700; border-radius: 9999px; text-align: center; cursor: pointer; transition: all .2s ease; }
+        .btn-primary { background-color: #4a5568; color: #fff; }
+        .btn-primary:hover { background-color: #2d3748; }
+        .btn-secondary { background-color: #e2e8f0; color: #4a5568; }
+        .btn-secondary:hover { background-color: #cbd5e0; }
+        .btn-danger { background-color: #f56565; color: #fff; }
+        .btn-danger:hover { background-color: #c53030; }
+        .modal { display: none; position: fixed; z-index: 1000; inset: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,.7); }
+        .modal-content { background-color: #fff; margin: 8% auto; padding: 20px; border-radius: 12px; width: min(92vw, 720px); overflow-y: auto; }
+        .modal img {
+            max-width: 100%;
+            height: auto;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center p-4">
+    <div class="app-container mx-auto p-8 bg-white rounded-xl shadow-lg">
+        <h1 class="text-4xl md:text-5xl font-bold text-center mb-6 text-gray-800">Pineapple on Pizza toast</h1>
+        <p class="text-center text-gray-600 mb-10">Web3のハッシュで“具材の真実”をコミット＆リビール。外したら…<span class="font-bold">罰ゲーム</span>🍍</p>
+
+        <div id="game-container" class="space-y-8">
+            <!-- STEP 1 -->
+            <div id="step-1" class="section-box">
+                <h2 class="text-2xl font-bold mb-4 text-gray-700">ステップ 1：出題者になろう</h2>
+                <p class="text-gray-600 mb-4">ピザトーストに使う<strong>2つの具材</strong>を選んで、ハッシュ値を生成します。</p>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div class="p-4 bg-gray-50 rounded-lg">
+                        <label for="ingredient1" class="block text-sm font-medium text-gray-700">具材 1 (当たり)</label>
+                        <select id="ingredient1" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2">
+                            <option value="Cheese">チーズ</option>
+                            <option value="Bacon">ベーコン</option>
+                            <option value="Corn">コーン</option>
+                            <option value="Salami">サラミ</option>
+                        </select>
+                    </div>
+                    <div class="p-4 bg-gray-50 rounded-lg">
+                        <label for="ingredient2" class="block text-sm font-medium text-gray-700">具材 2 (ハズレ)</label>
+                        <select id="ingredient2" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2">
+                            <option value="Mint">ミント</option>
+                            <option value="Chocolate">チョコ</option>
+                            <option value="Gummy">グミ</option>
+                            <option value="Wasabi">わさび</option>
+                        </select>
+                    </div>
+                </div>
+                <button id="generate-hash-btn" class="mt-6 w-full btn btn-primary">ハッシュ値を生成する</button>
+            </div>
+
+            <!-- STEP 2 -->
+            <div id="step-2" class="section-box hidden">
+                <h2 class="text-2xl font-bold mb-4 text-gray-700">ステップ 2：クイズに挑戦！</h2>
+                <p class="text-gray-600 mb-4">出題者が作ったピザトーストを試食し、ハッシュから具材を当ててください。</p>
+                <div id="loading" class="text-center text-gray-600 hidden">
+                    <p>画像の準備中...</p>
+                    <div class="mx-auto mt-2 h-8 w-8 rounded-full border-4 border-gray-300 border-t-transparent animate-spin"></div>
+                </div>
+                <div id="image-container" class="mt-4 text-center hidden">
+                    <p class="font-bold text-lg text-gray-800 mb-2">生成されたハッシュ値：</p>
+                    <code id="hash-display" class="block bg-gray-100 p-4 rounded-lg text-sm break-all text-gray-700 mb-4"></code>
+                    <p class="font-bold text-lg text-gray-800 mb-2">具材の色見本：</p>
+                    <img id="pizza-image" src="" alt="具材の色見本" class="mx-auto rounded-lg shadow-md max-w-full h-auto">
+                    <p class="mt-4 text-gray-600">試食できたら、具材を推理して回答してね。</p>
+                </div>
+                <div class="mt-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div class="p-4 bg-gray-50 rounded-lg">
+                        <label for="guess1" class="block text-sm font-medium text-gray-700">あなたの推理 1</label>
+                        <select id="guess1" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2">
+                            <option value="Cheese">チーズ</option>
+                            <option value="Bacon">ベーコン</option>
+                            <option value="Corn">コーン</option>
+                            <option value="Salami">サラミ</option>
+                            <option value="Mint">ミント</option>
+                            <option value="Chocolate">チョコ</option>
+                            <option value="Gummy">グミ</option>
+                            <option value="Wasabi">わさび</option>
+                        </select>
+                    </div>
+                    <div class="p-4 bg-gray-50 rounded-lg">
+                        <label for="guess2" class="block text-sm font-medium text-gray-700">あなたの推理 2</label>
+                        <select id="guess2" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2">
+                            <option value="Cheese">チーズ</option>
+                            <option value="Bacon">ベーコン</option>
+                            <option value="Corn">コーン</option>
+                            <option value="Salami">サラミ</option>
+                            <option value="Mint">ミント</option>
+                            <option value="Chocolate">チョコ</option>
+                            <option value="Gummy">グミ</option>
+                            <option value="Wasabi">わさび</option>
+                        </select>
+                    </div>
+                </div>
+                <button id="submit-guess-btn" class="mt-6 w-full btn btn-primary">回答する</button>
+            </div>
+
+            <!-- STEP 3 -->
+            <div id="step-3" class="section-box hidden">
+                <h2 class="text-2xl font-bold mb-4 text-gray-700">ステップ 3：結果発表</h2>
+                <p id="your-guess-display" class="text-lg text-center mb-2"></p>
+                <p id="result-text" class="text-xl font-bold text-center mb-6"></p>
+                <div id="solution-container" class="text-center text-gray-700">
+                    <p class="mb-2">正解の具材は… <span id="answer-display" class="font-bold"></span></p>
+                    <img id="answer-image" src="" alt="正解の具材を載せたピザトースト" class="mx-auto rounded-lg shadow-md max-w-full h-auto mt-4">
+                </div>
+                <div id="punishment-section" class="mt-8 text-center hidden">
+                    <p class="text-xl font-bold mb-2 text-gray-700">残念…！</p>
+                    <p class="mb-1 text-gray-600">罰ゲームは <span id="juice-name" class="font-bold">Pineapple on Pizza</span> 🍍</p>
+                    <div class="flex flex-col sm:flex-row justify-center gap-3">
+                        <button id="drink-juice-btn" class="btn btn-danger">罰ゲームを味わう</button>
+                    </div>
+                </div>
+                <button id="restart-btn" class="mt-8 w-full btn btn-secondary">もう一度プレイする</button>
+            </div>
+        </div>
+
+        <!-- 通常メッセージ用モーダル -->
+        <div id="modal" class="modal">
+            <div class="modal-content text-center">
+                <p id="modal-message" class="text-lg font-bold text-gray-800 mb-4"></p>
+                <button id="close-modal-btn" class="btn btn-primary">OK</button>
+            </div>
+        </div>
+
+        <!-- ガス代メッセージ用モーダル -->
+        <div id="gas-modal" class="modal">
+            <div class="modal-content text-center">
+                <h3 class="text-2xl font-bold mb-4 text-gray-800">KILN FEE</h3>
+                <p class="text-gray-600 mb-4">お取引を確認しています。<br>少々お待ちください。</p>
+                <div class="mx-auto mt-2 h-8 w-8 rounded-full border-4 border-gray-300 border-t-transparent animate-spin"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- メインロジック -->
+    <script>
+        /** =====================
+         * 環境設定
+         * ===================== */
+        const ingredientDetails = {
+            "Cheese": { japaneseName: "チーズ", pizzaDescription: "melted golden-yellow cheese, bubbling and slightly browned", juiceColor: "creamy yellow", juiceTexture: "thick, milky" },
+            "Bacon": { japaneseName: "ベーコン", pizzaDescription: "crispy red and white bacon strips, scattered evenly", juiceColor: "reddish-brown", juiceTexture: "greasy, with small, floating chunks" },
+            "Corn": { japaneseName: "コーン", pizzaDescription: "bright yellow corn kernels, juicy and plump", juiceColor: "bright yellow", juiceTexture: "slightly chunky, with corn bits" },
+            "Salami": { japaneseName: "サラミ", pizzaDescription: "thinly sliced red salami, slightly curled at the edges", juiceColor: "dark red", juiceTexture: "oily, with fine meat particles" },
+            "Mint": { japaneseName: "ミント", pizzaDescription: "fresh green mint leaves, scattered artfully", juiceColor: "vibrant green", juiceTexture: "refreshing, slightly fibrous" },
+            "Chocolate": { japaneseName: "チョコ", pizzaDescription: "dark chocolate shavings, melting softly", juiceColor: "dark brown", juiceTexture: "thick, syrupy, with cocoa powder specks" },
+            "Gummy": { japaneseName: "グミ", pizzaDescription: "colorful translucent gummy candies, scattered and slightly melted", juiceColor: "multi-colored", juiceTexture: "jelly-like, with suspended chewy pieces" },
+            "Wasabi": { japaneseName: "わさび", pizzaDescription: "bright green dollops of spicy wasabi paste", juiceColor: "bright green", juiceTexture: "thick, grainy paste-like" }
+        };
+        const ingredients = Object.keys(ingredientDetails);
+        const correctIngredients = ["Cheese", "Bacon", "Corn", "Salami"];
+        const wrongIngredients    = ["Mint", "Chocolate", "Gummy", "Wasabi"];
+
+        /** ============ 要素参照 ============ */
+        const step1 = document.getElementById('step-1');
+        const step2 = document.getElementById('step-2');
+        const step3 = document.getElementById('step-3');
+        const ingredient1Select = document.getElementById('ingredient1');
+        const ingredient2Select = document.getElementById('ingredient2');
+        const generateHashBtn = document.getElementById('generate-hash-btn');
+        const hashDisplay = document.getElementById('hash-display');
+        const guess1Select = document.getElementById('guess1');
+        const guess2Select = document.getElementById('guess2');
+        const submitGuessBtn = document.getElementById('submit-guess-btn');
+        const resultText = document.getElementById('result-text');
+        const yourGuessDisplay = document.getElementById('your-guess-display');
+        const answerImage = document.getElementById('answer-image');
+        const punishmentSection = document.getElementById('punishment-section');
+        const restartBtn = document.getElementById('restart-btn');
+        const modal = document.getElementById('modal');
+        const modalMessage = document.getElementById('modal-message');
+        const closeModalBtn = document.getElementById('close-modal-btn');
+        const drinkJuiceBtn = document.getElementById('drink-juice-btn');
+        const loadingSpinner = document.getElementById('loading');
+        const imageContainer = document.getElementById('image-container');
+        const pizzaImage = document.getElementById('pizza-image');
+        const answerDisplayEl = document.getElementById('answer-display');
+        const juiceNameSpan = document.getElementById('juice-name');
+        const gasModal = document.getElementById('gas-modal');
+
+        let correctOrder = [];
+
+        /** ============ ユーティリティ ============ */
+        async function sha256(message) {
+            const msgBuffer = new TextEncoder().encode(message);
+            const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+            const hashArray = Array.from(new Uint8Array(hashBuffer));
+            return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        // 罰ゲーム名をハッシュで決定
+        function generatePunishmentName(ingA, ingB, hash) {
+            const A = ingredientDetails[ingA].japaneseName;
+            const B = ingredientDetails[ingB].japaneseName;
+            const pool = [
+                `${A}×${B} Consen‑Shake`,
+                `Proof‑of‑Taste ${A}${B} Edition`,
+                `Rug‑Pull Frappe（${A}&${B}）`,
+                `HODL Shaker ${A}+${B}`,
+                `Genesis ${A}-${B} Latte`,
+                `メインネット・モヒート（${A}と${B}）`,
+                `L2 ラッシー（${A}×${B}）`,
+                `Reorg リフレッシャー（${A}+${B}）`,
+                `${A}${B} DAO スムージー`,
+                `Liquidity Splash（${A}/${B}）`,
+                `Pizza Pineapple? … No. ${A} + ${B}`,
+            ];
+            const n = parseInt((hash || 'deadbeef').slice(0, 8), 16);
+            return pool[n % pool.length];
+        }
+
+        // 画像生成関数 (Gemini APIを使用)
+        async function generateImage(prompt) {
+            gasModal.style.display = 'block';
+            imageContainer.classList.add('hidden');
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image-preview:generateContent?key=`;
+            const payload = { 
+                contents: [{ parts: [{ text: prompt }] }],
+                generationConfig: { responseModality: ['TEXT', 'IMAGE'] },
+            };
+            let res;
+            try {
+                // Exponential backoff for API calls
+                for (let i = 0; i < 3; i++) {
+                    res = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (res.ok) break; 
+                    await new Promise(r => setTimeout(r, Math.pow(2, i) * 1000));
+                }
+                const result = await res.json();
+                const b64 = result?.candidates?.[0]?.content?.parts?.find(p => p.inlineData)?.inlineData?.data;
+                
+                if (b64) {
+                    pizzaImage.src = `data:image/png;base64,${b64}`;
+                    gasModal.style.display = 'none';
+                    imageContainer.classList.remove('hidden');
+                } else {
+                    throw new Error('image generation failed');
+                }
+            } catch (e) {
+                gasModal.style.display = 'none';
+                modalMessage.textContent = '画像の生成に失敗しました。もう一度試してください。';
+                modal.style.display = 'block';
+            }
+        }
+
+        // 正解画像生成関数 (Gemini APIを使用)
+        async function generateAnswerImage(ings) {
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image-preview:generateContent?key=`;
+            const prompt = `A photograph of freshly baked pizza dough with ${ingredientDetails[ings[0]].pizzaDescription} and ${ingredientDetails[ings[1]].pizzaDescription} on top.`;
+            const payload = { 
+                contents: [{ parts: [{ text: prompt }] }],
+                generationConfig: { responseModality: ['TEXT', 'IMAGE'] },
+            };
+            let res;
+            try {
+                for (let i = 0; i < 3; i++) {
+                    res = await fetch(apiUrl, {
+                        method: 'POST', 
+                        headers: { 'Content-Type': 'application/json' }, 
+                        body: JSON.stringify(payload)
+                    });
+                    if (res.ok) break; 
+                    await new Promise(r => setTimeout(r, Math.pow(2, i) * 1000));
+                }
+                const result = await res.json();
+                const b64 = result?.candidates?.[0]?.content?.parts?.find(p => p.inlineData)?.inlineData?.data;
+                if (b64) answerImage.src = `data:image/png;base64,${b64}`;
+            } catch(e){ console.error(e); }
+        }
+
+        // 罰ゲーム用ジュース画像生成関数 (Gemini APIを使用)
+        async function generatePunishmentImage(ings, punishmentName) {
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image-preview:generateContent?key=`;
+            
+            let prompt = "";
+            if (punishmentName.includes("Latte") || punishmentName.includes("ラッシー")) {
+                prompt = `A thick, unappetizing, murky latte or lassi with floating lumps and a strange color, studio photo, clean background.`;
+            } else {
+                // デフォルトのジュースプロンプト
+                prompt = `A disgusting, opaque liquid in a glass. The liquid has a mix of colors and textures from ${ingredientDetails[ings[0]].juiceColor} and ${ingredientDetails[ings[1]].juiceColor}. The texture is a mix of ${ingredientDetails[ings[0]].juiceTexture} and ${ingredientDetails[ings[1]].juiceTexture}. The liquid looks unappetizing. The background is a simple tabletop.`;
+            }
+
+            const payload = { 
+                contents: [{ parts: [{ text: prompt }] }],
+                generationConfig: { responseModality: ['TEXT', 'IMAGE'] },
+            };
+            let res;
+            try {
+                for (let i = 0; i < 3; i++) {
+                    res = await fetch(apiUrl, {
+                        method: 'POST', 
+                        headers: { 'Content-Type': 'application/json' }, 
+                        body: JSON.stringify(payload)
+                    });
+                    if (res.ok) break; 
+                    await new Promise(r => setTimeout(r, Math.pow(2, i) * 1000));
+                }
+                if (!res?.ok) throw new Error('network');
+                const result = await res.json();
+                const b64 = result?.candidates?.[0]?.content?.parts?.find(p => p.inlineData)?.inlineData?.data;
+                return b64 ? `data:image/png;base64,${b64}` : '';
+            } catch (e) { console.error(e); return ''; }
+        }
+
+        /** ============ ゲーム初期化 ============ */
+        function initializeGame() {
+            step1.classList.remove('hidden');
+            step2.classList.add('hidden');
+            step3.classList.add('hidden');
+            punishmentSection.classList.add('hidden');
+            resultText.textContent = '';
+            resultText.classList.remove('text-green-600', 'text-red-600');
+            answerDisplayEl.textContent = '';
+            yourGuessDisplay.innerHTML = '';
+            pizzaImage.src = '';
+            answerImage.src = '';
+            imageContainer.classList.add('hidden');
+            
+            correctOrder = [];
+        }
+
+        /** ============ イベント ============ */
+        document.getElementById('generate-hash-btn').addEventListener('click', async () => {
+            const ing1 = ingredient1Select.value;
+            const ing2 = ingredient2Select.value;
+            // ランダム順序でコミット
+            correctOrder = (Math.random() < 0.5) ? [ing1, ing2] : [ing2, ing1];
+
+            // ソルト付きコミット
+            const salt = Array.from(crypto.getRandomValues(new Uint8Array(16))).map(b=>b.toString(16).padStart(2,'0')).join('');
+            const secret = `${salt}:${correctOrder.join(',')}`;
+            const hashed = await sha256(secret);
+
+            hashDisplay.textContent = `${hashed}`;
+            
+            // "KILN FEE" モーダルを表示
+            gasModal.style.display = 'block';
+            
+            const imagePrompt = `A side-by-side color palette: left a solid swatch of the color ${ingredientDetails[ing1].juiceColor}, right a solid swatch of the color ${ingredientDetails[ing2].juiceColor}. Minimal, clean.`;
+            await generateImage(imagePrompt);
+
+            step1.classList.add('hidden');
+            step2.classList.remove('hidden');
+            // 保存
+            sessionStorage.setItem('popt_secret', secret);
+        });
+
+        submitGuessBtn.addEventListener('click', async () => {
+            const guess1 = guess1Select.value;
+            const guess2 = guess2Select.value;
+            if (guess1 === guess2) {
+                modalMessage.textContent = '同じ具材は2回選べません。別の組み合わせで推理してね。';
+                modal.style.display = 'block';
+                return;
+            }
+
+            const sortedGuess = [guess1, guess2].sort();
+            const sortedAnswer = [...correctOrder].sort();
+            const isCorrect = sortedGuess[0] === sortedAnswer[0] && sortedGuess[1] === sortedAnswer[1];
+
+            // "Checking firewood" モーダルを表示
+            gasModal.style.display = 'block';
+
+            yourGuessDisplay.innerHTML = `あなたの回答: ${ingredientDetails[guess1].japaneseName} と ${ingredientDetails[guess2].japaneseName}<br>`;
+
+            resultText.classList.remove('text-green-600', 'text-red-600');
+            if (isCorrect) {
+                resultText.textContent = 'お見事！大正解です！';
+                resultText.classList.add('text-green-600');
+                punishmentSection.classList.add('hidden');
+            } else {
+                resultText.textContent = '残念！不正解です…';
+                resultText.classList.add('text-red-600');
+                // 罰ジュース名（コミットハッシュから決定）
+                const secret = sessionStorage.getItem('popt_secret') || '';
+                const secretHash = await sha256(secret);
+                const niceName = generatePunishmentName(correctOrder[0], correctOrder[1], secretHash);
+                juiceNameSpan.textContent = niceName;
+                punishmentSection.classList.remove('hidden');
+            }
+            gasModal.style.display = 'none';
+
+
+            answerDisplayEl.textContent = `${ingredientDetails[correctOrder[0]].japaneseName} と ${ingredientDetails[correctOrder[1]].japaneseName}`;
+            await generateAnswerImage(correctOrder);
+
+            // ソルト公開＆検証
+            const secret = sessionStorage.getItem('popt_secret');
+            if (secret) {
+                const [salt] = secret.split(':');
+                yourGuessDisplay.insertAdjacentHTML('afterend', `<code class="block bg-gray-100 p-2 rounded mt-3 text-xs break-all">SALT: ${salt}</code>`);
+            }
+
+            step2.classList.add('hidden');
+            step3.classList.remove('hidden');
+        });
+
+        drinkJuiceBtn.addEventListener('click', async () => {
+            // 罰ゲームジュースの具材は回答者が選んだものに
+            const guess1 = guess1Select.value;
+            const guess2 = guess2Select.value;
+            const guessedIngredients = [guess1, guess2];
+            const title = juiceNameSpan.textContent;
+
+            const punishmentImage = await generatePunishmentImage(guessedIngredients, title);
+            const imgTag = punishmentImage ? `<img src="${punishmentImage}" alt="運命のジュース" class="mt-4 mx-auto rounded-lg shadow-md" style="max-width: 80%; height: auto;">` : '';
+            modalMessage.innerHTML = `<p>では… <span class='font-bold'>${title}</span> をどうぞ！</p>${imgTag}`;
+            modal.style.display = 'block';
+        });
+
+        closeModalBtn.addEventListener('click', () => { modal.style.display = 'none'; });
+        window.addEventListener('click', (e) => { if (e.target === modal) modal.style.display = 'none'; });
+        window.addEventListener('keydown', (e)=>{ if (e.key === 'Escape') { modal.style.display='none'; }});
+
+        restartBtn.addEventListener('click', initializeGame);
+
+        function initializeGame() {
+            step1.classList.remove('hidden');
+            step2.classList.add('hidden');
+            step3.classList.add('hidden');
+            punishmentSection.classList.add('hidden');
+            resultText.textContent = '';
+            resultText.classList.remove('text-green-600', 'text-red-600');
+            answerDisplayEl.textContent = '';
+            yourGuessDisplay.innerHTML = '';
+            pizzaImage.src = '';
+            answerImage.src = '';
+            imageContainer.classList.add('hidden');
+            
+            correctOrder = [];
+        }
+
+        // 初期化
+        window.addEventListener('load', () => {
+          initializeGame();
+        });
+        window.addEventListener('error', (event) => { console.error('エラー:', event.message); });
+    </script>
+</body>
+</html>
